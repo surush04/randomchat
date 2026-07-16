@@ -1,0 +1,6 @@
+analysis_options:
+  exclude:
+    - "**/*.g.dart"
+  linter:
+    rules:
+      prefer_const_constructors: false
