@@ -107,7 +107,23 @@ export class Matchmaker {
       : session.user1.socketId;
   }
 
+  getPartnerUserId(socketId: string): string | null {
+    const roomId = this.socketToRoom.get(socketId);
+    if (!roomId) return null;
+
+    const session = this.sessions.get(roomId);
+    if (!session) return null;
+
+    return session.user1.socketId === socketId
+      ? session.user2.user.id
+      : session.user1.user.id;
+  }
+
   getQueueSize(): number {
     return this.queue.length;
+  }
+
+  getActiveSessionCount(): number {
+    return this.sessions.size;
   }
 }

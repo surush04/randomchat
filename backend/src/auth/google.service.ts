@@ -1,7 +1,7 @@
 import { OAuth2Client } from 'google-auth-library';
 import { prisma } from '../db';
 import { config } from '../config';
-import { signToken, toAuthUser, AuthUser } from './auth.service';
+import { signToken, toAuthUser, AuthUser, ensureNotBanned } from './auth.service';
 
 const client = new OAuth2Client();
 
@@ -54,6 +54,7 @@ export async function loginWithGoogle(
     });
   }
 
+  ensureNotBanned(user);
   const token = signToken(user.id);
   return {
     user: toAuthUser(user),

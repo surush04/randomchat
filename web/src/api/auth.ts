@@ -21,6 +21,9 @@ export interface User {
   searchAgeMin: number | null;
   searchAgeMax: number | null;
   profileComplete: boolean;
+  role: 'user' | 'admin';
+  isBanned: boolean;
+  termsAccepted: boolean;
 }
 
 export interface AuthResponse {
@@ -103,6 +106,15 @@ export function getStoredAuth(): AuthResponse | null {
     const auth = JSON.parse(raw) as AuthResponse;
     if (auth.user && auth.user.profileComplete === undefined) {
       auth.user.profileComplete = false;
+    }
+    if (auth.user && !auth.user.role) {
+      auth.user.role = 'user';
+    }
+    if (auth.user && auth.user.isBanned === undefined) {
+      auth.user.isBanned = false;
+    }
+    if (auth.user && auth.user.termsAccepted === undefined) {
+      auth.user.termsAccepted = false;
     }
     return auth;
   } catch {

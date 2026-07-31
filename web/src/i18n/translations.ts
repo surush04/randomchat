@@ -34,6 +34,8 @@ export type TranslationKey =
   | 'you'
   | 'send'
   | 'messagePlaceholder'
+  | 'messageSent'
+  | 'messageSeen'
   | 'matchedWith'
   | 'invalidCredentials'
   | 'emailPasswordRequired'
@@ -68,7 +70,59 @@ export type TranslationKey =
   | 'profileError'
   | 'filtersTitle'
   | 'saveFilters'
-  | 'filtersSaved';
+  | 'filtersSaved'
+  | 'adminTitle'
+  | 'adminBackToChat'
+  | 'adminPanel'
+  | 'adminTotalUsers'
+  | 'adminOnline'
+  | 'adminActiveChats'
+  | 'adminInQueue'
+  | 'adminToday'
+  | 'adminBanned'
+  | 'adminMaleUsers'
+  | 'adminFemaleUsers'
+  | 'adminSearchPlaceholder'
+  | 'adminSearch'
+  | 'adminLoading'
+  | 'adminNoUsers'
+  | 'adminRegistered'
+  | 'adminAuthType'
+  | 'adminStatus'
+  | 'adminActions'
+  | 'adminRoleAdmin'
+  | 'adminBannedLabel'
+  | 'adminActiveLabel'
+  | 'adminBan'
+  | 'adminUnban'
+  | 'adminDelete'
+  | 'adminBanConfirm'
+  | 'adminUnbanConfirm'
+  | 'adminDeleteConfirm'
+  | 'accountBanned'
+  | 'adminLogin'
+  | 'adminLoginDesc'
+  | 'adminAccessDenied'
+  | 'termsTitle'
+  | 'termsSubtitle'
+  | 'termsOfService'
+  | 'privacyPolicy'
+  | 'termsAgree'
+  | 'termsAcceptButton'
+  | 'termsAccepting'
+  | 'termsAcceptError'
+  | 'moderationViolation'
+  | 'moderationWarning'
+  | 'reportUser'
+  | 'reportReason'
+  | 'reportSent'
+  | 'adminTabUsers'
+  | 'adminTabWords'
+  | 'adminTabReports'
+  | 'adminTabLogs'
+  | 'adminAddWord'
+  | 'adminWord'
+  | 'adminCategory';
 
 const translations: Record<Language, Record<TranslationKey, string>> = {
   ru: {
@@ -99,6 +153,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     you: 'Вы',
     send: 'Отправить',
     messagePlaceholder: 'Напишите сообщение...',
+    messageSent: 'Отправлено',
+    messageSeen: 'Прочитано',
     matchedWith: 'Вы соединены с {name}. Начните разговор!',
     invalidCredentials: 'Неверный email или пароль',
     emailPasswordRequired: 'Введите email и пароль',
@@ -134,6 +190,58 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     filtersTitle: 'Фильтры поиска',
     saveFilters: 'Сохранить фильтры',
     filtersSaved: 'Фильтры сохранены',
+    adminTitle: 'Админ-панель',
+    adminBackToChat: '← К чату',
+    adminPanel: 'Админ',
+    adminTotalUsers: 'Всего пользователей',
+    adminOnline: 'Онлайн',
+    adminActiveChats: 'Активных чатов',
+    adminInQueue: 'В очереди',
+    adminToday: 'Сегодня',
+    adminBanned: 'Заблокировано',
+    adminMaleUsers: 'Мужчины',
+    adminFemaleUsers: 'Женщины',
+    adminSearchPlaceholder: 'Поиск по email или имени...',
+    adminSearch: 'Найти',
+    adminLoading: 'Загрузка...',
+    adminNoUsers: 'Пользователи не найдены',
+    adminRegistered: 'Регистрация',
+    adminAuthType: 'Вход',
+    adminStatus: 'Статус',
+    adminActions: 'Действия',
+    adminRoleAdmin: 'Админ',
+    adminBannedLabel: 'Заблокирован',
+    adminActiveLabel: 'Активен',
+    adminBan: 'Заблокировать',
+    adminUnban: 'Разблокировать',
+    adminDelete: 'Удалить',
+    adminBanConfirm: 'Заблокировать этого пользователя?',
+    adminUnbanConfirm: 'Разблокировать этого пользователя?',
+    adminDeleteConfirm: 'Удалить пользователя навсегда?',
+    accountBanned: 'Ваш аккаунт заблокирован',
+    adminLogin: 'Войти в админку',
+    adminLoginDesc: 'Вход только для администраторов',
+    adminAccessDenied: 'Доступ запрещён. Нужны права администратора',
+    termsTitle: 'Правила и конфиденциальность',
+    termsSubtitle: 'Примите условия перед использованием сервиса',
+    termsOfService: 'Условия использования',
+    privacyPolicy: 'Политика конфиденциальности',
+    termsAgree: 'Я принимаю Условия использования и Политику конфиденциальности',
+    termsAcceptButton: 'Принять и продолжить',
+    termsAccepting: 'Сохранение...',
+    termsAcceptError: 'Не удалось принять условия',
+    moderationViolation: 'Это сообщение нарушает правила сообщества.',
+    moderationWarning: 'Предупреждение: следующее нарушение приведёт к ограничениям.',
+    reportUser: 'Пожаловаться',
+    reportReason: 'Причина жалобы (необязательно)',
+    reportSent: 'Жалоба отправлена',
+    adminTabUsers: 'Пользователи',
+    adminTabWords: 'Слова',
+    adminTabReports: 'Жалобы',
+    adminTabLogs: 'Логи',
+    adminAddWord: 'Добавить',
+    adminWord: 'Слово',
+    adminCategory: 'Категория',
   },
   en: {
     appName: 'RandomChat',
@@ -163,6 +271,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     you: 'You',
     send: 'Send',
     messagePlaceholder: 'Type a message...',
+    messageSent: 'Sent',
+    messageSeen: 'Seen',
     matchedWith: 'You are connected with {name}. Start chatting!',
     invalidCredentials: 'Invalid email or password',
     emailPasswordRequired: 'Enter email and password',
@@ -198,6 +308,58 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     filtersTitle: 'Search filters',
     saveFilters: 'Save filters',
     filtersSaved: 'Filters saved',
+    adminTitle: 'Admin panel',
+    adminBackToChat: '← Back to chat',
+    adminPanel: 'Admin',
+    adminTotalUsers: 'Total users',
+    adminOnline: 'Online',
+    adminActiveChats: 'Active chats',
+    adminInQueue: 'In queue',
+    adminToday: 'Today',
+    adminBanned: 'Banned',
+    adminMaleUsers: 'Male',
+    adminFemaleUsers: 'Female',
+    adminSearchPlaceholder: 'Search by email or name...',
+    adminSearch: 'Search',
+    adminLoading: 'Loading...',
+    adminNoUsers: 'No users found',
+    adminRegistered: 'Registered',
+    adminAuthType: 'Auth',
+    adminStatus: 'Status',
+    adminActions: 'Actions',
+    adminRoleAdmin: 'Admin',
+    adminBannedLabel: 'Banned',
+    adminActiveLabel: 'Active',
+    adminBan: 'Ban',
+    adminUnban: 'Unban',
+    adminDelete: 'Delete',
+    adminBanConfirm: 'Ban this user?',
+    adminUnbanConfirm: 'Unban this user?',
+    adminDeleteConfirm: 'Delete this user permanently?',
+    accountBanned: 'Your account has been banned',
+    adminLogin: 'Sign in to admin',
+    adminLoginDesc: 'Administrators only',
+    adminAccessDenied: 'Access denied. Admin privileges required',
+    termsTitle: 'Terms and Privacy',
+    termsSubtitle: 'Accept before using the service',
+    termsOfService: 'Terms of Service',
+    privacyPolicy: 'Privacy Policy',
+    termsAgree: 'I accept the Terms of Service and Privacy Policy',
+    termsAcceptButton: 'Accept and continue',
+    termsAccepting: 'Saving...',
+    termsAcceptError: 'Failed to accept terms',
+    moderationViolation: 'This message violates community rules.',
+    moderationWarning: 'Warning: next violation will lead to restrictions.',
+    reportUser: 'Report',
+    reportReason: 'Report reason (optional)',
+    reportSent: 'Report submitted',
+    adminTabUsers: 'Users',
+    adminTabWords: 'Words',
+    adminTabReports: 'Reports',
+    adminTabLogs: 'Logs',
+    adminAddWord: 'Add',
+    adminWord: 'Word',
+    adminCategory: 'Category',
   },
   tg: {
     appName: 'РандомЧат',
@@ -227,6 +389,8 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     you: 'Шумо',
     send: 'Ирсол',
     messagePlaceholder: 'Паём навишед...',
+    messageSent: 'Фиристода шуд',
+    messageSeen: 'Дида шуд',
     matchedWith: 'Шумо бо {name} пайваст шудед. Суҳбатро оғоз кунед!',
     invalidCredentials: 'Email ё рамз нодуруст',
     emailPasswordRequired: 'Email ва рамзро ворид кунед',
@@ -262,6 +426,58 @@ const translations: Record<Language, Record<TranslationKey, string>> = {
     filtersTitle: 'Филтрҳои ҷустуҷӯ',
     saveFilters: 'Захираи филтрҳо',
     filtersSaved: 'Филтрҳо захира шуданд',
+    adminTitle: 'Панели админ',
+    adminBackToChat: '← Ба чат',
+    adminPanel: 'Админ',
+    adminTotalUsers: 'Ҳамаи корбарон',
+    adminOnline: 'Онлайн',
+    adminActiveChats: 'Чатҳои фаъол',
+    adminInQueue: 'Дар навбат',
+    adminToday: 'Имрӯз',
+    adminBanned: 'Блокшуда',
+    adminMaleUsers: 'Мардон',
+    adminFemaleUsers: 'Занон',
+    adminSearchPlaceholder: 'Ҷустуҷӯ бо email ё ном...',
+    adminSearch: 'Ҷустуҷӯ',
+    adminLoading: 'Бор шуда истодааст...',
+    adminNoUsers: 'Корбар ёфт нашуд',
+    adminRegistered: 'Сабти ном',
+    adminAuthType: 'Вуруд',
+    adminStatus: 'Ҳолат',
+    adminActions: 'Амалҳо',
+    adminRoleAdmin: 'Админ',
+    adminBannedLabel: 'Блокшуда',
+    adminActiveLabel: 'Фаъол',
+    adminBan: 'Блок кардан',
+    adminUnban: 'Кушодан',
+    adminDelete: 'Нест кардан',
+    adminBanConfirm: 'Ин корбарро блок кунем?',
+    adminUnbanConfirm: 'Блокро кушоем?',
+    adminDeleteConfirm: 'Корбарро доим нест кунем?',
+    accountBanned: 'Ҳисоби шумо блок шудааст',
+    adminLogin: 'Вуруд ба админ',
+    adminLoginDesc: 'Танҳо барои администраторон',
+    adminAccessDenied: 'Дастрасӣ мамнӯъ. Ҳуқуқи админ лозим аст',
+    termsTitle: 'Қоидаҳо ва махфият',
+    termsSubtitle: 'Пеш аз истифода шартҳоро қабул кунед',
+    termsOfService: 'Шартҳои хizmatrasонӣ',
+    privacyPolicy: 'Сиёсати махфият',
+    termsAgree: 'Ман Шартҳо ва Сиёсати махфиятро қабул мекунам',
+    termsAcceptButton: 'Қабул кардан ва идома',
+    termsAccepting: 'Захира...',
+    termsAcceptError: 'Қабул кардан муваффақ нашуд',
+    moderationViolation: 'Ин паём қоидаҳои ҷомеаро вайрон мекунад.',
+    moderationWarning: 'Огоҳӣ: вайронкунии навбатӣ маҳдудият меорад.',
+    reportUser: 'Report',
+    reportReason: 'Сабаб (ихтиёрӣ)',
+    reportSent: 'Report фиристода шуд',
+    adminTabUsers: 'Корбарон',
+    adminTabWords: 'Калимаҳо',
+    adminTabReports: 'Reportҳо',
+    adminTabLogs: 'Логҳо',
+    adminAddWord: 'Илова',
+    adminWord: 'Калима',
+    adminCategory: 'Категория',
   },
 };
 
@@ -289,4 +505,5 @@ export const ERROR_KEY_MAP: Record<string, TranslationKey> = {
   GOOGLE_NOT_CONFIGURED: 'googleNotConfigured',
   INVALID_GOOGLE_TOKEN: 'invalidGoogleToken',
   GOOGLE_TOKEN_REQUIRED: 'googleAuthError',
+  BANNED: 'accountBanned',
 };

@@ -13,5 +13,7 @@ export const config = {
   corsOrigins: parseCorsOrigins(),
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   googleAndroidClientId: process.env.GOOGLE_ANDROID_CLIENT_ID || '',
+  adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
+  openaiApiKey: process.env.OPENAI_API_KEY || '',
   isProduction: process.env.NODE_ENV === 'production',
 };

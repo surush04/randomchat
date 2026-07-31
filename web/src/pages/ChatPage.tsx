@@ -13,10 +13,12 @@ interface Props {
 }
 
 interface Message {
+  id?: string;
   text: string;
   from: string;
   timestamp: number;
   isMine?: boolean;
+  status?: 'sent' | 'seen';
 }
 
 type ChatStatus = 'idle' | 'searching' | 'connected' | 'partner_left';
@@ -27,10 +29,12 @@ export default function ChatPage({ auth, onLogout, onAuthUpdate }: Props) {
   tRef.current = t;
   const [status, setStatus] = useState<ChatStatus>('idle');
   const [partnerName, setPartnerName] = useState('');
+  const [partnerId, setPartnerId] = useState('');
+  const [moderationNotice, setModerationNotice] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const socketRef = useRef<Socket | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const socket = io(SOCKET_URL, {
@@ -45,9 +49,11 @@ export default function ChatPage({ auth, onLogout, onAuthUpdate }: Props) {
       setMessages([]);
     });
 
-    socket.on('matched', (data: { partner: { displayName: string } }) => {
+    socket.on('matched', (data: { partner: { id: string; displayName: string } }) => {
       setStatus('connected');
       setPartnerName(data.partner.displayName);
+      setPartnerId(data.partner.id);
+      setModerationNotice('');
       setMessages([
         {
           text: tRef.current('matchedWith', { name: data.partner.displayName }),
@@ -57,8 +63,44 @@ export default function ChatPage({ auth, onLogout, onAuthUpdate }: Props) {
       ]);
     });
 
-    socket.on('message', (data: { text: string; from: string; timestamp: number }) => {
+    socket.on('message_sent', (data: { id: string; text: string; timestamp: number }) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: data.id,
+          text: data.text,
+          from: auth.user.displayName,
+          timestamp: data.timestamp,
+          isMine: true,
+          status: 'sent',
+        },
+      ]);
+    });
+
+    socket.on('message_read', (data: { messageId: string }) => {
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === data.messageId ? { ...msg, status: 'seen' as const } : msg
+        )
+      );
+    });
+
+    socket.on('moderation_error', (data: { messageKey?: string; punishment?: { warningCount: number } }) => {
+      setModerationNotice(tRef.current('moderationViolation'));
+      if (data.punishment?.warningCount === 1) {
+        setModerationNotice(tRef.current('moderationWarning'));
+      }
+    });
+
+    socket.on('report_sent', () => {
+      setModerationNotice(tRef.current('reportSent'));
+    });
+
+    socket.on('message', (data: { id: string; text: string; from: string; timestamp: number }) => {
       setMessages((prev) => [...prev, { ...data, isMine: false }]);
+      if (data.id) {
+        socket.emit('message_seen', { messageId: data.id });
+      }
     });
 
     socket.on('partner_left', () => {
@@ -87,7 +129,10 @@ export default function ChatPage({ auth, onLogout, onAuthUpdate }: Props) {
   }, [auth.token]);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesContainerRef.current;
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
   }, [messages]);
 
   function startSearch() {
@@ -114,11 +159,13 @@ export default function ChatPage({ auth, onLogout, onAuthUpdate }: Props) {
     if (!text || status !== 'connected') return;
 
     socketRef.current?.emit('send_message', { text });
-    setMessages((prev) => [
-      ...prev,
-      { text, from: auth.user.displayName, timestamp: Date.now(), isMine: true },
-    ]);
     setInput('');
+  }
+
+  function reportPartner() {
+    if (!partnerId) return;
+    const reason = window.prompt(t('reportReason')) || '';
+    socketRef.current?.emit('report_partner', { reason });
   }
 
   function handleLogout() {
@@ -174,6 +221,9 @@ export default function ChatPage({ auth, onLogout, onAuthUpdate }: Props) {
                   : t('partnerLeft')}
               </span>
               <div className="chat-actions">
+                <button type="button" className="chat-report-btn" onClick={reportPartner}>
+                  {t('reportUser')}
+                </button>
                 <button className="btn-secondary" onClick={nextPartner}>
                   {t('next')}
                 </button>
@@ -183,25 +233,39 @@ export default function ChatPage({ auth, onLogout, onAuthUpdate }: Props) {
               </div>
             </div>
 
-            <div className="chat-messages">
-              {messages.map((msg, i) => (
-                <div
-                  key={i}
-                  className={`message ${
-                    msg.from === 'system'
-                      ? 'system'
-                      : msg.isMine
-                        ? 'mine'
-                        : 'theirs'
-                  }`}
-                >
-                  {msg.from !== 'system' && (
-                    <span className="message-author">{msg.isMine ? t('you') : msg.from}</span>
-                  )}
-                  <span className="message-text">{msg.text}</span>
-                </div>
-              ))}
-              <div ref={messagesEndRef} />
+            <div className="chat-messages" ref={messagesContainerRef}>
+              <div className="chat-messages-inner">
+                {moderationNotice && (
+                  <div className="message system">{moderationNotice}</div>
+                )}
+                {messages.map((msg) => (
+                  <div
+                    key={msg.id ?? `${msg.timestamp}-${msg.text}`}
+                    className={`message ${
+                      msg.from === 'system'
+                        ? 'system'
+                        : msg.isMine
+                          ? 'mine'
+                          : 'theirs'
+                    }`}
+                  >
+                    {msg.from !== 'system' && (
+                      <span className="message-author">{msg.isMine ? t('you') : msg.from}</span>
+                    )}
+                    <div className="message-body">
+                      <span className="message-text">{msg.text}</span>
+                      {msg.isMine && msg.status && (
+                        <span
+                          className={`message-status ${msg.status === 'seen' ? 'seen' : 'sent'}`}
+                          title={msg.status === 'seen' ? t('messageSeen') : t('messageSent')}
+                        >
+                          {msg.status === 'seen' ? '✓✓' : '✓'}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
 
             {status === 'connected' && (

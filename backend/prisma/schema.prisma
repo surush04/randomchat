@@ -8,15 +8,76 @@ datasource db {
 }
 
 model User {
-  id            String   @id @default(cuid())
-  email         String   @unique
-  passwordHash  String?
-  googleId      String?  @unique
-  displayName   String
-  gender        String?
-  searchGender  String?
-  age           Int?
-  searchAgeMin  Int?
-  searchAgeMax  Int?
-  createdAt     DateTime @default(now())
+  id               String    @id @default(cuid())
+  email            String    @unique
+  passwordHash     String?
+  googleId         String?   @unique
+  displayName      String
+  gender           String?
+  searchGender     String?
+  age              Int?
+  searchAgeMin     Int?
+  searchAgeMax     Int?
+  role             String    @default("user")
+  isBanned         Boolean   @default(false)
+  bannedAt         DateTime?
+  termsAcceptedAt  DateTime?
+  termsVersion     String?
+  warningCount     Int       @default(0)
+  muteUntil        DateTime?
+  banUntil         DateTime?
+  isPermanentBan   Boolean   @default(false)
+  reportCount      Int       @default(0)
+  isSuspended      Boolean   @default(false)
+  suspendedAt      DateTime?
+  createdAt        DateTime  @default(now())
+
+  moderationLogs ModerationLog[]
+  reportsMade    UserReport[]  @relation("ReportsMade")
+  reportsReceived UserReport[] @relation("ReportsReceived")
+}
+
+model BannedWord {
+  id        String   @id @default(cuid())
+  word      String
+  category  String
+  language  String   @default("any")
+  pattern   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([category])
+  @@index([isActive])
+}
+
+model ModerationLog {
+  id        String   @id @default(cuid())
+  userId    String
+  message   String
+  rule      String
+  action    String
+  ip        String?
+  device    String?
+  metadata  String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([action])
+}
+
+model UserReport {
+  id         String   @id @default(cuid())
+  reporterId String
+  reportedId String
+  reason     String?
+  createdAt  DateTime @default(now())
+
+  reporter User @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: Cascade)
+  reported User @relation("ReportsReceived", fields: [reportedId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, reportedId])
+  @@index([reportedId])
 }

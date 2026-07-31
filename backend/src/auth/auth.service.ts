@@ -2,6 +2,11 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../db';
 import { config } from '../config';
+import { hasAcceptedCurrentTerms } from '../legal/legal.service';
+import {
+  expireTemporaryRestrictions,
+  isCurrentlyBanned,
+} from '../moderation/punishment.service';
 
 export type Gender = 'male' | 'female';
 export type SearchGender = 'male' | 'female' | 'any';
@@ -16,6 +21,15 @@ export interface AuthUser {
   searchAgeMin: number | null;
   searchAgeMax: number | null;
   profileComplete: boolean;
+  role: 'user' | 'admin';
+  isBanned: boolean;
+  termsAccepted: boolean;
+  warningCount: number;
+  muteUntil: string | null;
+  banUntil: string | null;
+  isPermanentBan: boolean;
+  isSuspended: boolean;
+  reportCount: number;
 }
 
 export interface ProfileInput {
@@ -35,6 +49,16 @@ export function toAuthUser(user: {
   age: number | null;
   searchAgeMin: number | null;
   searchAgeMax: number | null;
+  role?: string;
+  isBanned?: boolean;
+  termsAcceptedAt?: Date | null;
+  termsVersion?: string | null;
+  warningCount?: number;
+  muteUntil?: Date | null;
+  banUntil?: Date | null;
+  isPermanentBan?: boolean;
+  isSuspended?: boolean;
+  reportCount?: number;
 }): AuthUser {
   return {
     id: user.id,
@@ -46,7 +70,50 @@ export function toAuthUser(user: {
     searchAgeMin: user.searchAgeMin,
     searchAgeMax: user.searchAgeMax,
     profileComplete: !!(user.gender && user.searchGender && user.age),
+    role: user.role === 'admin' ? 'admin' : 'user',
+    isBanned: isCurrentlyBanned({
+      isBanned: !!user.isBanned,
+      banUntil: user.banUntil ?? null,
+      isPermanentBan: !!user.isPermanentBan,
+    }),
+    termsAccepted: hasAcceptedCurrentTerms({
+      termsAcceptedAt: user.termsAcceptedAt ?? null,
+      termsVersion: user.termsVersion ?? null,
+    }),
+    warningCount: user.warningCount ?? 0,
+    muteUntil: user.muteUntil?.toISOString() ?? null,
+    banUntil: user.banUntil?.toISOString() ?? null,
+    isPermanentBan: !!user.isPermanentBan,
+    isSuspended: !!user.isSuspended,
+    reportCount: user.reportCount ?? 0,
   };
+}
+
+export async function ensureAccessAllowed(userId: string) {
+  await expireTemporaryRestrictions(userId);
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new Error('USER_NOT_FOUND');
+  if (user.isSuspended) throw new Error('USER_SUSPENDED');
+  if (isCurrentlyBanned(user)) throw new Error('BANNED');
+  return user;
+}
+
+export function ensureNotBanned(user: {
+  isBanned?: boolean;
+  isPermanentBan?: boolean;
+  banUntil?: Date | null;
+  isSuspended?: boolean;
+}) {
+  if (user.isSuspended) throw new Error('USER_SUSPENDED');
+  if (
+    isCurrentlyBanned({
+      isBanned: !!user.isBanned,
+      banUntil: user.banUntil ?? null,
+      isPermanentBan: !!user.isPermanentBan,
+    })
+  ) {
+    throw new Error('BANNED');
+  }
 }
 
 export async function registerUser(
@@ -71,6 +138,7 @@ export async function registerUser(
   });
 
   const token = signToken(user.id);
+  ensureNotBanned(user);
   return { user: toAuthUser(user), token };
 }
 
@@ -94,11 +162,13 @@ export async function loginUser(
     throw new Error('INVALID_CREDENTIALS');
   }
 
+  ensureNotBanned(user);
   const token = signToken(user.id);
   return { user: toAuthUser(user), token };
 }
 
 export async function getUserById(id: string): Promise<AuthUser | null> {
+  await expireTemporaryRestrictions(id);
   const user = await prisma.user.findUnique({ where: { id } });
   if (!user) return null;
   return toAuthUser(user);
@@ -136,6 +206,15 @@ export async function updateUserProfile(
   });
 
   return toAuthUser(user);
+}
+
+export async function bootstrapAdmin() {
+  if (!config.adminEmail) return;
+
+  await prisma.user.updateMany({
+    where: { email: config.adminEmail },
+    data: { role: 'admin' },
+  });
 }
 
 export function signToken(userId: string): string {

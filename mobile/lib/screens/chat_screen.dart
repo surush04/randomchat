@@ -10,18 +10,35 @@ import 'login_screen.dart';
 
 enum ChatStatus { idle, searching, connected, partnerLeft }
 
+enum MessageStatus { sent, seen }
+
 class ChatMessage {
+  final String? id;
   final String text;
   final String from;
   final bool isMine;
   final bool isSystem;
+  final MessageStatus? status;
 
   ChatMessage({
+    this.id,
     required this.text,
     required this.from,
     this.isMine = false,
     this.isSystem = false,
+    this.status,
   });
+
+  ChatMessage copyWith({MessageStatus? status}) {
+    return ChatMessage(
+      id: id,
+      text: text,
+      from: from,
+      isMine: isMine,
+      isSystem: isSystem,
+      status: status ?? this.status,
+    );
+  }
 }
 
 class ChatScreen extends StatefulWidget {
@@ -38,9 +55,10 @@ class _ChatScreenState extends State<ChatScreen> {
   io.Socket? _socket;
   ChatStatus _status = ChatStatus.idle;
   String _partnerName = '';
+  String _partnerId = '';
+  String _moderationNotice = '';
   final List<ChatMessage> _messages = [];
   final _inputController = TextEditingController();
-  final _scrollController = ScrollController();
 
   L10n get _l10n => L10n.of(LocaleService.instance.language);
 
@@ -70,27 +88,73 @@ class _ChatScreenState extends State<ChatScreen> {
     });
 
     _socket!.on('matched', (data) {
-      final partner = data['partner']['displayName'] as String;
+      final partner = data['partner'];
+      final partnerName = partner['displayName'] as String;
+      final partnerId = partner['id'] as String? ?? '';
       setState(() {
         _status = ChatStatus.connected;
-        _partnerName = partner;
+        _partnerName = partnerName;
+        _partnerId = partnerId;
+        _moderationNotice = '';
         _messages.clear();
         _messages.add(ChatMessage(
-          text: _l10n.matchedWith(partner),
+          text: _l10n.matchedWith(partnerName),
           from: 'system',
           isSystem: true,
         ));
       });
     });
 
-    _socket!.on('message', (data) {
+    _socket!.on('message_sent', (data) {
       setState(() {
         _messages.add(ChatMessage(
+          id: data['id'] as String?,
+          text: data['text'],
+          from: _auth.displayName,
+          isMine: true,
+          status: MessageStatus.sent,
+        ));
+      });
+    });
+
+    _socket!.on('message_read', (data) {
+      final messageId = data['messageId'] as String?;
+      if (messageId == null) return;
+      setState(() {
+        for (var i = 0; i < _messages.length; i++) {
+          if (_messages[i].id == messageId) {
+            _messages[i] = _messages[i].copyWith(status: MessageStatus.seen);
+            break;
+          }
+        }
+      });
+    });
+
+    _socket!.on('moderation_error', (data) {
+      final warningCount = data['punishment']?['warningCount'] as int? ?? 0;
+      setState(() {
+        _moderationNotice = warningCount == 1
+            ? _l10n.moderationWarning
+            : _l10n.moderationViolation;
+      });
+    });
+
+    _socket!.on('report_sent', (_) {
+      setState(() => _moderationNotice = _l10n.reportSent);
+    });
+
+    _socket!.on('message', (data) {
+      final messageId = data['id'] as String?;
+      setState(() {
+        _messages.add(ChatMessage(
+          id: messageId,
           text: data['text'],
           from: data['from'],
         ));
       });
-      _scrollToBottom();
+      if (messageId != null) {
+        _socket?.emit('message_seen', {'messageId': messageId});
+      }
     });
 
     _socket!.on('partner_left', (_) {
@@ -143,36 +207,90 @@ class _ChatScreenState extends State<ChatScreen> {
     if (text.isEmpty || _status != ChatStatus.connected) return;
 
     _socket?.emit('send_message', {'text': text});
-    setState(() {
-      _messages.add(ChatMessage(
-        text: text,
-        from: _auth.displayName,
-        isMine: true,
-      ));
-    });
     _inputController.clear();
-    _scrollToBottom();
   }
 
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
+  Future<void> _reportPartner(L10n l10n) async {
+    if (_partnerId.isEmpty) return;
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        final controller = TextEditingController();
+        return AlertDialog(
+          title: Text(l10n.reportUser),
+          content: TextField(
+            controller: controller,
+            decoration: InputDecoration(hintText: l10n.reportReason),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(''),
+              child: Text(l10n.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+              child: Text(l10n.reportUser),
+            ),
+          ],
         );
-      }
-    });
+      },
+    );
+    if (reason == null) return;
+    _socket?.emit('report_partner', {'reason': reason});
   }
 
-  Future<void> _logout() async {
+  Future<void> _logout(L10n l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.logout),
+        content: Text(l10n.logoutConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.logout),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
     _socket?.disconnect();
     await AuthService.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginScreen()),
       (_) => false,
+    );
+  }
+
+  void _showHiddenMenu(L10n l10n) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1E293B),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.logout, color: Colors.redAccent),
+              title: Text(l10n.logout, style: const TextStyle(color: Colors.redAccent)),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                _logout(l10n);
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -185,25 +303,35 @@ class _ChatScreenState extends State<ChatScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.appName, style: const TextStyle(fontSize: 18)),
-                Text(
-                  _auth.displayName,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
-                ),
-              ],
+            title: GestureDetector(
+              onLongPress: () => _showHiddenMenu(l10n),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.appName, style: const TextStyle(fontSize: 18)),
+                  Text(
+                    _auth.displayName,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.normal),
+                  ),
+                ],
+              ),
             ),
-            actions: [
-              IconButton(icon: const Icon(Icons.logout), onPressed: _logout),
-            ],
           ),
           body: _buildBody(l10n),
           bottomNavigationBar: SafeArea(
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: const Center(child: LanguageSwitcher()),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    l10n.logoutHint,
+                    style: TextStyle(color: Colors.grey[600], fontSize: 11),
+                  ),
+                  const SizedBox(height: 8),
+                  const LanguageSwitcher(),
+                ],
+              ),
             ),
           ),
         );
@@ -285,16 +413,32 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   TextButton(onPressed: _nextPartner, child: Text(l10n.next)),
                   TextButton(onPressed: _stopSearch, child: Text(l10n.stop)),
+                  if (_status == ChatStatus.connected)
+                    TextButton(
+                      onPressed: () => _reportPartner(l10n),
+                      child: Text(l10n.reportUser),
+                    ),
                 ],
               ),
             ),
+            if (_moderationNotice.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: Colors.orange.withValues(alpha: 0.15),
+                child: Text(
+                  _moderationNotice,
+                  style: const TextStyle(color: Colors.orangeAccent, fontSize: 13),
+                  textAlign: TextAlign.center,
+                ),
+              ),
             Expanded(
               child: ListView.builder(
-                controller: _scrollController,
+                reverse: true,
                 padding: const EdgeInsets.all(16),
                 itemCount: _messages.length,
                 itemBuilder: (context, index) {
-                  final msg = _messages[index];
+                  final msg = _messages[_messages.length - 1 - index];
                   if (msg.isSystem) {
                     return Center(
                       child: Container(
@@ -331,7 +475,25 @@ class _ChatScreenState extends State<ChatScreen> {
                               msg.from,
                               style: TextStyle(fontSize: 11, color: Colors.grey[400]),
                             ),
-                          Text(msg.text),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Flexible(child: Text(msg.text)),
+                              if (msg.isMine && msg.status != null) ...[
+                                const SizedBox(width: 6),
+                                Text(
+                                  msg.status == MessageStatus.seen ? '✓✓' : '✓',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: msg.status == MessageStatus.seen
+                                        ? Colors.lightBlueAccent
+                                        : Colors.white70,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -371,7 +533,6 @@ class _ChatScreenState extends State<ChatScreen> {
   void dispose() {
     _socket?.disconnect();
     _inputController.dispose();
-    _scrollController.dispose();
     super.dispose();
   }
 }

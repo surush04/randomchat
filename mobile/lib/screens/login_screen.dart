@@ -22,6 +22,19 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   String? _error;
 
+  @override
+  void initState() {
+    super.initState();
+    _loadLastEmail();
+  }
+
+  Future<void> _loadLastEmail() async {
+    final email = await AuthService.loadLastEmail();
+    if (email != null && mounted) {
+      _emailController.text = email;
+    }
+  }
+
   Future<void> _login(L10n l10n) async {
     setState(() {
       _loading = true;
@@ -34,9 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => ChatScreen(auth: auth)),
-      );
+      _goToChat(auth);
     } on AuthException catch (e) {
       setState(() => _error = l10n.errorMessage(e.code) ?? l10n.login);
     } catch (_) {
@@ -142,9 +153,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
                 ),
-            ),
-          ),
-        );
+              ),
+            );
       },
     );
   }

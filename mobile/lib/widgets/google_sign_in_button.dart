@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:randomchat/services/auth_service.dart';
+import 'package:randomchat/services/config.dart';
 import 'google_icon.dart';
 
 class GoogleSignInButton extends StatefulWidget {

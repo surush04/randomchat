@@ -21,6 +21,21 @@ class L10n {
   String get register => _t('Зарегистрироваться', 'Сабти ном', 'Sign up');
   String get registering => _t('Регистрация...', 'Сабти ном...', 'Signing up...');
   String get logout => _t('Выйти', 'Баромад', 'Log out');
+  String get logoutConfirm => _t(
+        'Вы уверены, что хотите выйти?',
+        'Мехоҳед баромед?',
+        'Are you sure you want to log out?',
+      );
+  String get logoutHint => _t(
+        'Удерживайте название для выхода',
+        'Номро дароз пахш кунед барои баромад',
+        'Long-press the title to log out',
+      );
+  String get hasAccount => _t(
+        'Уже есть аккаунт? Войти',
+        'Аллакай ҳисоб доред? Вуруд',
+        'Already have an account? Log in',
+      );
   String get noAccount => _t(
         'Нет аккаунта? Зарегистрироваться',
         'Ҳисоб надоред? Сабти ном кунед',
@@ -91,6 +106,46 @@ class L10n {
       _t('Сохранить фильтры', 'Захираи филтрҳо', 'Save filters');
   String get filtersSaved =>
       _t('Фильтры сохранены', 'Филтрҳо захира шуданд', 'Filters saved');
+
+  String get termsTitle =>
+      _t('Правила и конфиденциальность', 'Қоидаҳо ва махфият', 'Terms and Privacy');
+  String get termsSubtitle => _t(
+        'Примите условия перед использованием сервиса',
+        'Пеш аз истифода шартҳоро қабул кунед',
+        'Accept before using the service',
+      );
+  String get termsOfService =>
+      _t('Условия использования', 'Шартҳои хizmatrasонӣ', 'Terms of Service');
+  String get privacyPolicy =>
+      _t('Политика конфиденциальности', 'Сиёсати махфият', 'Privacy Policy');
+  String get termsAgree => _t(
+        'Я принимаю Условия использования и Политику конфиденциальности',
+        'Ман Шартҳо ва Сиёсати махфиятро қабул мекунам',
+        'I accept the Terms of Service and Privacy Policy',
+      );
+  String get termsAcceptButton =>
+      _t('Принять и продолжить', 'Қабул кардан ва идома', 'Accept and continue');
+  String get termsAccepting => _t('Сохранение...', 'Захира...', 'Saving...');
+  String get termsAcceptError => _t(
+        'Не удалось принять условия',
+        'Қабул кардан муваффақ нашуд',
+        'Failed to accept terms',
+      );
+  String get moderationViolation => _t(
+        'Это сообщение нарушает правила сообщества.',
+        'Ин паём қоидаҳои ҷомеаро вайрон мекунад.',
+        'This message violates community rules.',
+      );
+  String get moderationWarning => _t(
+        'Предупреждение: следующее нарушение приведёт к ограничениям.',
+        'Огоҳӣ: вайронкунии навбатӣ маҳдудият меорад.',
+        'Warning: next violation will lead to restrictions.',
+      );
+  String get reportUser => _t('Пожаловаться', 'Report', 'Report');
+  String get reportReason =>
+      _t('Причина жалобы (необязательно)', 'Сабаб (ихтиёрӣ)', 'Report reason (optional)');
+  String get reportSent =>
+      _t('Жалоба отправлена', 'Report фиристода шуд', 'Report submitted');
 
   String chatWith(String name) =>
       _t('Чат с $name', 'Чат бо $name', 'Chat with $name');

@@ -7,6 +7,7 @@ import 'package:randomchat/widgets/language_switcher.dart';
 import 'package:randomchat/services/config.dart';
 import 'chat_screen.dart';
 import 'profile_setup_screen.dart';
+import 'login_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -67,7 +68,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
         final l10n = L10n.of(LocaleService.instance.language);
 
         return Scaffold(
-          appBar: AppBar(title: Text(l10n.register)),
+          appBar: AppBar(
+            automaticallyImplyLeading: false,
+            title: Text(l10n.register),
+          ),
           body: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
@@ -129,7 +133,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Text(_loading ? l10n.registering : l10n.register),
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 16),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    },
+                    child: Text(
+                      l10n.hasAccount,
+                      style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   const LanguageSwitcher(),
                 ],
               ),

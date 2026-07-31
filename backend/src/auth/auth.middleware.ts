@@ -27,6 +27,14 @@ export async function authMiddleware(
     return res.status(401).json({ error: 'USER_NOT_FOUND' });
   }
 
+  if (user.isBanned) {
+    return res.status(403).json({ error: 'BANNED' });
+  }
+
+  if (user.isSuspended) {
+    return res.status(403).json({ error: 'USER_SUSPENDED' });
+  }
+
   req.user = user;
   next();
 }

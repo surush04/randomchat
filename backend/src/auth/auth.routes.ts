@@ -23,6 +23,9 @@ router.post('/register', async (req: Request, res: Response) => {
     if (err instanceof Error && err.message === 'EMAIL_EXISTS') {
       return res.status(409).json({ error: 'EMAIL_EXISTS' });
     }
+    if (err instanceof Error && err.message === 'BANNED') {
+      return res.status(403).json({ error: 'BANNED' });
+    }
     return res.status(500).json({ error: 'SERVER_ERROR' });
   }
 });
@@ -44,6 +47,12 @@ router.post('/login', async (req: Request, res: Response) => {
     if (err instanceof Error && err.message === 'USE_GOOGLE_LOGIN') {
       return res.status(400).json({ error: 'USE_GOOGLE_LOGIN' });
     }
+    if (err instanceof Error && err.message === 'BANNED') {
+      return res.status(403).json({ error: 'BANNED' });
+    }
+    if (err instanceof Error && err.message === 'USER_SUSPENDED') {
+      return res.status(403).json({ error: 'USER_SUSPENDED' });
+    }
     return res.status(500).json({ error: 'SERVER_ERROR' });
   }
 });
@@ -64,6 +73,9 @@ router.post('/google', async (req: Request, res: Response) => {
     }
     if (err instanceof Error && err.message === 'INVALID_GOOGLE_TOKEN') {
       return res.status(401).json({ error: 'INVALID_GOOGLE_TOKEN' });
+    }
+    if (err instanceof Error && err.message === 'BANNED') {
+      return res.status(403).json({ error: 'BANNED' });
     }
     return res.status(500).json({ error: 'SERVER_ERROR' });
   }

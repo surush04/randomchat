@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'l10n/app_localizations.dart';
 import 'l10n/locale_service.dart';
+import 'screens/terms_accept_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/chat_screen.dart';
 import 'screens/profile_setup_screen.dart';
@@ -59,6 +61,12 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
 
     if (auth != null) {
+      if (!auth.termsAccepted) {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => TermsAcceptScreen(auth: auth)),
+        );
+        return;
+      }
       if (!auth.profileComplete) {
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(builder: (_) => ProfileSetupScreen(auth: auth)),
@@ -68,11 +76,17 @@ class _SplashScreenState extends State<SplashScreen> {
           MaterialPageRoute(builder: (_) => ChatScreen(auth: auth)),
         );
       }
-    } else {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      return;
     }
+
+    final registered = await AuthService.hasRegistered();
+    if (!mounted) return;
+
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => registered ? const LoginScreen() : const RegisterScreen(),
+      ),
+    );
   }
 
   @override

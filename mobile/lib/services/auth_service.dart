@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'config.dart';
 
 class AuthService {
+  static const _registeredKey = 'has_registered';
+  static const _lastEmailKey = 'last_email';
+
   static AuthData _parseAuth(Map<String, dynamic> data) {
     final user = data['user'] as Map<String, dynamic>;
     return AuthData(
@@ -13,6 +16,7 @@ class AuthService {
       email: user['email'],
       displayName: user['displayName'],
       profileComplete: user['profileComplete'] == true,
+      termsAccepted: user['termsAccepted'] == true,
       gender: user['gender'],
       searchGender: user['searchGender'],
       age: user['age'],
@@ -124,13 +128,13 @@ class AuthService {
     }
 
     final user = data['user'] as Map<String, dynamic>;
-    final prefs = await SharedPreferences.getInstance();
     final auth = AuthData(
       token: token,
       userId: user['id'],
       email: user['email'],
       displayName: user['displayName'],
       profileComplete: user['profileComplete'] == true,
+      termsAccepted: user['termsAccepted'] == true,
       gender: user['gender'],
       searchGender: user['searchGender'],
       age: user['age'],
@@ -141,9 +145,60 @@ class AuthService {
     return auth;
   }
 
+  static Future<bool> hasRegistered() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_registeredKey) ?? false;
+  }
+
+  static Future<String?> loadLastEmail() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_lastEmailKey);
+  }
+
+  static Future<Map<String, dynamic>> fetchTerms(String lang) async {
+    final res = await http.get(Uri.parse('$apiBaseUrl/api/legal/terms?lang=$lang'));
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  static Future<Map<String, dynamic>> fetchPrivacy(String lang) async {
+    final res = await http.get(Uri.parse('$apiBaseUrl/api/legal/privacy?lang=$lang'));
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
+  static Future<void> acceptTerms(String token) async {
+    final res = await http.post(
+      Uri.parse('$apiBaseUrl/api/legal/accept'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    );
+    if (res.statusCode != 200) {
+      throw AuthException('TERMS_ACCEPT_FAILED');
+    }
+  }
+
+  static Future<void> saveAuthPublic(AuthData auth) => _saveAuth(auth);
+
   static Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.clear();
+    final email = prefs.getString('email');
+
+    await prefs.remove('token');
+    await prefs.remove('userId');
+    await prefs.remove('email');
+    await prefs.remove('displayName');
+    await prefs.remove('profileComplete');
+    await prefs.remove('termsAccepted');
+    await prefs.remove('gender');
+    await prefs.remove('searchGender');
+    await prefs.remove('age');
+    await prefs.remove('searchAgeMin');
+    await prefs.remove('searchAgeMax');
+
+    if (email != null) {
+      await prefs.setString(_lastEmailKey, email);
+    }
   }
 
   static Future<AuthData?> loadStoredAuth() async {
@@ -161,6 +216,7 @@ class AuthService {
       email: email,
       displayName: displayName,
       profileComplete: prefs.getBool('profileComplete') ?? false,
+      termsAccepted: prefs.getBool('termsAccepted') ?? false,
       gender: prefs.getString('gender'),
       searchGender: prefs.getString('searchGender'),
       age: prefs.getInt('age'),
@@ -176,11 +232,20 @@ class AuthService {
     await prefs.setString('email', auth.email);
     await prefs.setString('displayName', auth.displayName);
     await prefs.setBool('profileComplete', auth.profileComplete);
+    await prefs.setBool('termsAccepted', auth.termsAccepted);
+    await prefs.setBool(_registeredKey, true);
+    await prefs.setString(_lastEmailKey, auth.email);
     if (auth.gender != null) await prefs.setString('gender', auth.gender!);
-    if (auth.searchGender != null) await prefs.setString('searchGender', auth.searchGender!);
+    if (auth.searchGender != null) {
+      await prefs.setString('searchGender', auth.searchGender!);
+    }
     if (auth.age != null) await prefs.setInt('age', auth.age!);
-    if (auth.searchAgeMin != null) await prefs.setInt('searchAgeMin', auth.searchAgeMin!);
-    if (auth.searchAgeMax != null) await prefs.setInt('searchAgeMax', auth.searchAgeMax!);
+    if (auth.searchAgeMin != null) {
+      await prefs.setInt('searchAgeMin', auth.searchAgeMin!);
+    }
+    if (auth.searchAgeMax != null) {
+      await prefs.setInt('searchAgeMax', auth.searchAgeMax!);
+    }
   }
 }
 

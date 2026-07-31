@@ -4,6 +4,7 @@ class AuthData {
   final String email;
   final String displayName;
   final bool profileComplete;
+  final bool termsAccepted;
   final String? gender;
   final String? searchGender;
   final int? age;
@@ -16,6 +17,7 @@ class AuthData {
     required this.email,
     required this.displayName,
     this.profileComplete = false,
+    this.termsAccepted = false,
     this.gender,
     this.searchGender,
     this.age,
